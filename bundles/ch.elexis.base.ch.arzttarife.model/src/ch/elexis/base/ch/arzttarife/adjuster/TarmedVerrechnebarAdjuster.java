@@ -15,12 +15,16 @@ import ch.elexis.core.services.ICodeElementService.CodeElementTyp;
 import ch.elexis.core.services.ICodeElementServiceContribution;
 import ch.elexis.core.services.IContextService;
 import ch.elexis.core.services.holder.CodeElementServiceHolder;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
+@ApplicationScoped
 @Component
 public class TarmedVerrechnebarAdjuster implements IBillableAdjuster {
 
+	@Inject
 	@Reference
-	private IContextService contextService;
+	IContextService contextService;
 
 	@Override
 	public IBillable adjust(IBillable billable, IEncounter encounter) {

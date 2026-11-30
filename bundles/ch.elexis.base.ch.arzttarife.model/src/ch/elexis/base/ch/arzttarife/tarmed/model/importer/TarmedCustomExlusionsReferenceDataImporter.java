@@ -22,7 +22,7 @@ import io.smallrye.common.annotation.Identifier;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-@Identifier(IReferenceDataImporter.REFERENCEDATAID + "=tarmedcustomexclusions")
+//@Identifier(IReferenceDataImporter.REFERENCEDATAID + "=tarmedcustomexclusions")
 @ApplicationScoped
 @Component(property = IReferenceDataImporter.REFERENCEDATAID
 		+ "=tarmedcustomexclusions", service = IReferenceDataImporter.class)

@@ -96,7 +96,6 @@ Service-Component: OSGI-INF/ch.elexis.base.ch.arzttarife.adjuster.TarmedVerrechn
  OSGI-INF/ch.elexis.base.ch.arzttarife.tarmed.model.importer.TarmedCustomExlusionsReferenceDataImporter.xml
 Import-Package: com.opencsv;version="[5.9.0,6.0.0)",
  com.opencsv.exceptions;version="[5.9.0,6.0.0)",
- io.smallrye.common.annotation;version="[2.14.0,3.0.0)";resolution:=optional,
  jakarta.enterprise.context;version="[4.0.0,5.0.0)",
  jakarta.inject;version="[2.0.0,3.0.0)",
  jakarta.persistence;version="[3.2.0,4.0.0)",

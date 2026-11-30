@@ -18,7 +18,6 @@ import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.model.IBlob;
 import ch.elexis.core.services.IModelService;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
-import io.smallrye.common.annotation.Identifier;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 

@@ -134,6 +134,7 @@
 				<groupId>org.eclipse.tycho</groupId>
 				<artifactId>target-platform-configuration</artifactId>
 				<configuration>
+					<pomDependencies>wrapAsBundle</pomDependencies>
 					<dependency-resolution>
 						<!-- do not resolve optional bundles/packages during
 						build -->

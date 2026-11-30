@@ -38,45 +38,60 @@ public class OrderEntryLabelPrintHandler extends AbstractHandler {
 
 	private static final Logger logger = LoggerFactory.getLogger(OrderEntryLabelPrintHandler.class);
 
+	/**
+	 * Number of printed labels and of labels skipped because no printer was
+	 * available.
+	 */
+	private record PrintResult(int printed, int skipped) {
+
+		static final PrintResult EMPTY = new PrintResult(0, 0);
+
+		PrintResult add(PrintResult other) {
+			return new PrintResult(printed + other.printed, skipped + other.skipped);
+		}
+	}
+
 	@Override
 	public Object execute(ExecutionEvent event) throws ExecutionException {
-		// local counters, the handler instance is shared by all executions
-		int[] counts = new int[2]; // [printed, skippedNoPrinter]
-		OrderEntryLabelParameter.parse(event.getParameter(OrderLabelPrintConstants.PARAM_ENTRIES))
-				.forEach((id, amount) -> printOrderEntry(id, amount, counts));
-		OrderEntryLabelParameter.parse(event.getParameter(OrderLabelPrintConstants.PARAM_STOCK_ENTRIES))
-				.forEach((id, amount) -> printStockEntry(id, amount, counts));
+		PrintResult total = PrintResult.EMPTY;
+		for (Map.Entry<String, Integer> entry : OrderEntryLabelParameter
+				.parse(event.getParameter(OrderLabelPrintConstants.PARAM_ENTRIES)).entrySet()) {
+			total = total.add(printOrderEntry(entry.getKey(), entry.getValue()));
+		}
+		for (Map.Entry<String, Integer> entry : OrderEntryLabelParameter
+				.parse(event.getParameter(OrderLabelPrintConstants.PARAM_STOCK_ENTRIES)).entrySet()) {
+			total = total.add(printStockEntry(entry.getKey(), entry.getValue()));
+		}
 		Map<String, Integer> result = new HashMap<>();
-		result.put(OrderLabelPrintConstants.RESULT_PRINTED, counts[0]);
-		result.put(OrderLabelPrintConstants.RESULT_SKIPPED_NO_PRINTER, counts[1]);
+		result.put(OrderLabelPrintConstants.RESULT_PRINTED, total.printed());
+		result.put(OrderLabelPrintConstants.RESULT_SKIPPED_NO_PRINTER, total.skipped());
 		return result;
 	}
 
-	private void printOrderEntry(String id, int amount, int[] counts) {
+	private PrintResult printOrderEntry(String id, int amount) {
 		Optional<IOrderEntry> orderEntry = CoreModelServiceHolder.get().load(id, IOrderEntry.class);
 		Optional<IPatient> patient = orderEntry.flatMap(entry -> getPatient(entry.getStock()));
 		if (orderEntry.isEmpty() || patient.isEmpty() || orderEntry.get().getArticle() == null) {
 			logger.warn("Skipping order entry [{}] without patient stock or article", id); //$NON-NLS-1$
-			return;
+			return PrintResult.EMPTY;
 		}
-		print(orderEntry.get().getArticle(), patient.get(), amount,
-				MediorderLabelCode.encodeDelivery(orderEntry.get(), amount), id, counts);
+		return print(orderEntry.get().getArticle(), patient.get(), amount,
+				MediorderLabelCode.encodeDelivery(orderEntry.get(), amount), id);
 	}
 
-	private void printStockEntry(String id, int amount, int[] counts) {
+	private PrintResult printStockEntry(String id, int amount) {
 		Optional<IStockEntry> stockEntry = CoreModelServiceHolder.get().load(id, IStockEntry.class);
 		Optional<IPatient> patient = stockEntry.flatMap(entry -> getPatient(entry.getStock()));
 		if (stockEntry.isEmpty() || patient.isEmpty() || stockEntry.get().getArticle() == null) {
 			logger.warn("Skipping stock entry [{}] without patient stock or article", id); //$NON-NLS-1$
-			return;
+			return PrintResult.EMPTY;
 		}
-		print(stockEntry.get().getArticle(), patient.get(), amount,
-				MediorderLabelCode.encodeTakenFromStock(stockEntry.get(), amount, OrderServiceHolder.get()), id,
-				counts);
+		return print(stockEntry.get().getArticle(), patient.get(), amount,
+				MediorderLabelCode.encodeTakenFromStock(stockEntry.get(), amount, OrderServiceHolder.get()), id);
 	}
 
-	private void print(IArticle article, IPatient patient, int amount, List<String> mediorderBarcodes, String id,
-			int[] counts) {
+	private PrintResult print(IArticle article, IPatient patient, int amount, List<String> mediorderBarcodes,
+			String id) {
 		try {
 			List<IPrescription> medications = patient.getMedication(LabelPrintService.MEDICATION_ENTRY_TYPES);
 			Optional<IPrescription> prescription = LabelPrintService.findUniquePrescription(article, medications);
@@ -89,10 +104,10 @@ public class OrderEntryLabelPrintHandler extends AbstractHandler {
 				printed = LabelPrintService.printArticleLabels(article, patient, amount, requirePrinter,
 						mediorderBarcodes);
 			}
-			counts[0] += printed;
-			counts[1] += amount - printed;
+			return new PrintResult(printed, amount - printed);
 		} catch (Exception e) {
 			logger.error("Error printing labels for [{}]", id, e); //$NON-NLS-1$
+			return PrintResult.EMPTY;
 		}
 	}
 

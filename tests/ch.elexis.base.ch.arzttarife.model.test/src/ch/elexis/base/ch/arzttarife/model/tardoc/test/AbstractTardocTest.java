@@ -2,9 +2,9 @@ package ch.elexis.base.ch.arzttarife.model.tardoc.test;
 
 import java.util.List;
 
-import ch.elexis.base.ch.arzttarife.model.test.AllTestsSuite;
 import ch.elexis.base.ch.arzttarife.tarmed.model.TarmedLeistung;
 import ch.elexis.base.ch.arzttarife.util.ArzttarifeUtil;
+import ch.elexis.core.cdi.PortableServiceLoader;
 import ch.elexis.core.findings.model.TransientCoding;
 import ch.elexis.core.model.IBilled;
 import ch.elexis.core.model.ICoverage;
@@ -16,7 +16,6 @@ import ch.elexis.core.model.IPerson;
 import ch.elexis.core.model.builder.IContactBuilder;
 import ch.elexis.core.model.builder.ICoverageBuilder;
 import ch.elexis.core.model.builder.IEncounterBuilder;
-import ch.elexis.core.cdi.PortableServiceLoader;
 import ch.elexis.core.services.IBillingService;
 import ch.elexis.core.services.IContextService;
 import ch.elexis.core.services.IModelService;
@@ -27,8 +26,8 @@ import ch.rgw.tools.TimeTool;
 
 public abstract class AbstractTardocTest {
 
-	final IBillingService billingService = AllTestsSuite.getBillingService();
-	final IModelService coreModelService = AllTestsSuite.getCoreModelService();
+	final IBillingService billingService = PortableServiceLoader.get(IBillingService.class);
+	final IModelService coreModelService = PortableServiceLoader.getCoreModelService();
 
 	IMandator mandator;
 	IMandator otherMandator;

@@ -79,6 +79,7 @@ public class PhysioLeistungTest extends AbstractTest {
 		assertEquals(sitzungsPauschale.getText(), billed.getText());
 		assertEquals(encounter, billed.getEncounter());
 
+		coreModelService.refresh(encounter, true, true);
 		coreModelService.remove(factor);
 	}
 }

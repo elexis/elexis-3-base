@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,13 +23,18 @@ import ch.oaat_otma.grouper.PCSError;
 import ch.oaat_otma.grouper.PatientClassificationSystem;
 import ch.oaat_otma.grouper.interpreter.PcsNode;
 import ch.oaat_otma.grouper.interpreter.Table;
+import ch.oaat_otma.grouper.parser.ParseError;
 
 @Component(service = PatientClassificationSystemService.class)
 public class PatientClassificationSystemService {
 
-	private static final String LKAAT_FILENAME = "system_ambP_11c_260402_lkaat.json";
+	private static final String LKAAT_FILENAME_2026 = "system_ambP_11c_260402_lkaat.json";
+
+	private static final String LKAAT_FILENAME_2027 = "system_ambP_1.2_lkaat_261125.json";
 	
-	private PatientClassificationSystem classificationSystem;
+	private PatientClassificationSystem classificationSystem2027;
+
+	private PatientClassificationSystem classificationSystem2026;
 
 	@Activate
 	public void activate() {
@@ -37,25 +43,43 @@ public class PatientClassificationSystemService {
 		if (!tarifmatcherdir.exists()) {
 			tarifmatcherdir.mkdir();
 		}
-		File lkaatFile = new File(tarifmatcherdir, LKAAT_FILENAME);
-		try (OutputStream out = new FileOutputStream(new File(tarifmatcherdir, LKAAT_FILENAME))) {
-			IOUtils.copy(PatientClassificationSystemService.class.getResourceAsStream("/rsc/grouper/" + LKAAT_FILENAME),
+		File lkaatFile = new File(tarifmatcherdir, LKAAT_FILENAME_2026);
+		try (OutputStream out = new FileOutputStream(new File(tarifmatcherdir, LKAAT_FILENAME_2026))) {
+			IOUtils.copy(
+					PatientClassificationSystemService.class.getResourceAsStream("/rsc/grouper/" + LKAAT_FILENAME_2026),
 					out);
 			ClassificationSystemReader reader = new ClassificationSystemReader();
-			classificationSystem = reader.readFromFile(lkaatFile);
+			classificationSystem2026 = reader.readFromFile(lkaatFile);
 
-			List<PCSError> errors = classificationSystem.check();
+			List<PCSError> errors = classificationSystem2026.check();
 			assert (errors.size() == 0);
-		} catch (IOException e) {
+		} catch (IOException | ParseError e) {
 			LoggerFactory.getLogger(getClass()).error("Error initializing Casemaster", e);
 		}
+
+		lkaatFile = new File(tarifmatcherdir, LKAAT_FILENAME_2027);
+		try (OutputStream out = new FileOutputStream(new File(tarifmatcherdir, LKAAT_FILENAME_2027))) {
+			IOUtils.copy(
+					PatientClassificationSystemService.class
+							.getResourceAsStream("/rsc/grouper/27/" + LKAAT_FILENAME_2027),
+					out);
+			ClassificationSystemReader reader = new ClassificationSystemReader();
+			classificationSystem2027 = reader.readFromFile(lkaatFile);
+
+			List<PCSError> errors = classificationSystem2027.check();
+			assert (errors.size() == 0);
+		} catch (IOException | ParseError e) {
+			LoggerFactory.getLogger(getClass()).error("Error initializing Casemaster", e);
+		}
+
 	}
 
 	public GrouperResult getResult(PatientCase patientCase) {
-		return classificationSystem.evaluate(patientCase);
+		return getClassificationSystem(patientCase.getEntryDate()).evaluate(patientCase);
 	}
 
-	public Map<String, List<String>> getIcdDiagnosisInfo(String triggerCode) {
+	public Map<String, List<String>> getIcdDiagnosisInfo(String triggerCode, LocalDate localDate) {
+		PatientClassificationSystem classificationSystem = getClassificationSystem(localDate);
 		Map<String, List<String>> ret = new HashMap<>();
 		// C08.GE.0010
 		String code = triggerCode.replace(".", "");
@@ -99,6 +123,15 @@ public class PatientClassificationSystemService {
 			}
 		}
 		return ret;
+	}
+
+	private PatientClassificationSystem getClassificationSystem(LocalDate date) {
+		if (date.getYear() == 2026) {
+			return classificationSystem2026;
+		} else if (date.getYear() == 2027) {
+			return classificationSystem2027;
+		}
+		throw new IllegalStateException("No classification system for year of patient case [" + date.getYear() + "]");
 	}
 
 	private List<PcsNode> getDiagnosisNodes(PcsNode tableNode) {

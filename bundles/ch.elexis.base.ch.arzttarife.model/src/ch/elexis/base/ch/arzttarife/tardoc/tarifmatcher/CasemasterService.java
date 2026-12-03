@@ -30,13 +30,18 @@ import ch.oaat_otma.casemaster.Casemaster;
 import ch.oaat_otma.casemaster.CasemasterResult;
 import ch.oaat_otma.casemaster.Patient;
 import ch.oaat_otma.casemaster.Session;
+import ch.oaat_otma.grouper.parser.ParseError;
 
 @Component(service = CasemasterService.class)
 public class CasemasterService {
 
-	private static final String CAP_ASSIGNMENT_FILENAME = "system_ambP_V11c_260402_cap_assignment.json";
+	private static final String CAP_ASSIGNMENT_FILENAME_2026 = "system_ambP_V11c_260402_cap_assignment.json";
+
+	private static final String CAP_ASSIGNMENT_FILENAME_2027 = "system_ambP_V12_cap_assignment_261125.json";
+
+	private Casemaster caseMaster2027;
 	
-	private Casemaster caseMaster;
+	private Casemaster caseMaster2026;
 
 	@Activate
 	public void activate() {
@@ -45,12 +50,21 @@ public class CasemasterService {
 		if (!tarifmatcherdir.exists()) {
 			tarifmatcherdir.mkdir();
 		}
-		File capAssignmentFile = new File(tarifmatcherdir, CAP_ASSIGNMENT_FILENAME);
-		try (OutputStream out = new FileOutputStream(new File(tarifmatcherdir, CAP_ASSIGNMENT_FILENAME))) {
-			IOUtils.copy(CasemasterService.class.getResourceAsStream("/rsc/casemaster/" + CAP_ASSIGNMENT_FILENAME),
+		File capAssignmentFile = new File(tarifmatcherdir, CAP_ASSIGNMENT_FILENAME_2026);
+		try (OutputStream out = new FileOutputStream(new File(tarifmatcherdir, CAP_ASSIGNMENT_FILENAME_2026))) {
+			IOUtils.copy(CasemasterService.class.getResourceAsStream("/rsc/casemaster/" + CAP_ASSIGNMENT_FILENAME_2026),
 					out);
-			caseMaster = new Casemaster(capAssignmentFile);
-		} catch (IOException e) {
+			caseMaster2026 = new Casemaster(capAssignmentFile);
+		} catch (IOException | ParseError e) {
+			LoggerFactory.getLogger(getClass()).error("Error initializing Casemaster", e);
+		}
+		capAssignmentFile = new File(tarifmatcherdir, CAP_ASSIGNMENT_FILENAME_2027);
+		try (OutputStream out = new FileOutputStream(new File(tarifmatcherdir, CAP_ASSIGNMENT_FILENAME_2027))) {
+			IOUtils.copy(
+					CasemasterService.class.getResourceAsStream("/rsc/casemaster/27/" + CAP_ASSIGNMENT_FILENAME_2027),
+					out);
+			caseMaster2027 = new Casemaster(capAssignmentFile);
+		} catch (IOException | ParseError e) {
 			LoggerFactory.getLogger(getClass()).error("Error initializing Casemaster", e);
 		}
 	}
@@ -90,7 +104,13 @@ public class CasemasterService {
 		patient.setBirthDate(encounters.get(0).getPatient().getDateOfBirth().toLocalDate());
 		patient.setSex(encounters.get(0).getPatient().getGender() == Gender.FEMALE ? "W" : "M");
 		patient.setSessions(sessions);
-		return caseMaster.apply(patient);
+		if (billed.getEncounter().getDate().getYear() == 2026) {
+			return caseMaster2026.apply(patient);
+		} else if (billed.getEncounter().getDate().getYear() == 2027) {
+			return caseMaster2027.apply(patient);
+		}
+		throw new IllegalStateException(
+				"No case master for year of encounter [" + billed.getEncounter().getDate().getYear() + "]");
 	}
 
 	private void addTarposReferences(Session session, List<IBilled> billed) {

@@ -33,7 +33,7 @@ public class AmbulatoryAllowanceUiAdjuster implements IBillableAdjuster {
 						.getService(PatientClassificationSystemService.class);
 				if (classificationSystem.isPresent()) {
 					Map<String, List<String>> diagnosisInfo = classificationSystem.get()
-							.getIcdDiagnosisInfo(billable.getCode());
+							.getIcdDiagnosisInfo(billable.getCode(), encounter.getDate());
 					if (!diagnosisInfo.isEmpty()) {
 						DiagnoseSelektor diagnoseSelektor = new DiagnoseSelektor(Display.getDefault().getActiveShell(),
 								"ICD-10");

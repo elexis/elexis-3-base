@@ -113,7 +113,7 @@ public class TestTarifMatcher {
 			IOUtils.copy(CasemasterService.class.getResourceAsStream("/rsc/casemaster/" + CAP_ASSIGNMENT_FILENAME),
 					out);
 			caseMaster = new Casemaster(capAssignmentFile);
-		} catch (IOException e) {
+		} catch (IOException | ParseError e) {
 			LoggerFactory.getLogger(getClass()).error("Error initializing Casemaster", e);
 		}
 	}
@@ -133,7 +133,7 @@ public class TestTarifMatcher {
 
 			List<PCSError> errors = patientClassificationSystemService.check();
 			assert (errors.size() == 0);
-		} catch (IOException e) {
+		} catch (IOException | ParseError e) {
 			LoggerFactory.getLogger(getClass()).error("Error initializing Casemaster", e);
 		}
 	}

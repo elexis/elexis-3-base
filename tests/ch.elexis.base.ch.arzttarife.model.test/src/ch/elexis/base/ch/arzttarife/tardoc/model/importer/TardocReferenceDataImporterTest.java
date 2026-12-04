@@ -119,6 +119,37 @@ public class TardocReferenceDataImporterTest {
 		assertFalse(found.findFirst().isPresent());
 	}
 
+	@Test
+	public void performUpdate() throws FileNotFoundException, SQLException {
+		InputStream tardocInStream = TardocReferenceDataImporterTest.class
+				.getResourceAsStream("/rsc/Anhang_A2_Katalog_des_TARDOC_1.4c_251128_2.mdb");
+
+		TardocReferenceDataImporter importer = new TardocReferenceDataImporter();
+		Status retStatus = (Status) importer.performImport(new NullProgressMonitor(), tardocInStream, null);
+		assertEquals(IStatus.OK, retStatus.getCode());
+
+		tardocInStream = TardocReferenceDataImporterTest.class
+				.getResourceAsStream("/rsc/TARDOC_1.5_261125.mdb");
+
+		retStatus = (Status) importer.performImport(new NullProgressMonitor(), tardocInStream, null);
+		assertEquals(IStatus.OK, retStatus.getCode());
+
+		LocalDate date14 = LocalDate.of(2026, 1, 1);
+		LocalDate date15 = LocalDate.of(2027, 1, 1);
+
+		TardocLeistung leistung14 = TardocLeistung.getFromCode("AA.00.0010", date14, null);
+		assertNotNull(leistung14);
+		assertEquals("AA.00.0010", leistung14.getCode());
+		assertEquals(LocalDate.of(2026, 12, 31), leistung14.getValidTo());
+		assertEquals(1056, leistung14.getAL());
+
+		TardocLeistung leistung15 = TardocLeistung.getFromCode("AA.00.0010", date15, null);
+		assertNotNull(leistung15);
+		assertEquals("AA.00.0010", leistung15.getCode());
+		assertEquals(LocalDate.of(2027, 1, 1), leistung15.getValidFrom());
+		assertEquals(1096, leistung15.getAL());
+	}
+
 	private static String testParentsSql = "SELECT * FROM TARDOC WHERE PARENT NOT IN (SELECT ID FROM TARDOC) AND PARENT NOT LIKE 'NIL'";
 
 	@Test

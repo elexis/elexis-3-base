@@ -106,6 +106,17 @@ public class AmbulatoryAllowanceReferenceDataImporter extends AbstractReferenceD
 					if (isChapter(line.get())) {
 						chapterMap.put(line.get().get("code"), line.get().get("title_" + lang));
 					} else {
+						List<AmbulantePauschalen> existingNotValidOn = getExisting(line.get().get("code"));
+						if (!existingNotValidOn.isEmpty()) {
+							LocalDate validFrom = getValidFrom(line.get());
+							LocalDate closeDate = validFrom.minusDays(1);
+							existingNotValidOn.stream().filter(
+									p -> p.getValidFrom().isBefore(validFrom) && p.getValidTo().isAfter(closeDate))
+									.forEach(p -> {
+										p.setValidTo(closeDate);
+										closed.add(p);
+									});
+						}
 						AmbulantePauschalen ambulantePauschale = new AmbulantePauschalen();
 						ambulantePauschale.setTyp(AmbulantePauschalenTyp.PAUSCHALE.getCode());
 						ambulantePauschale.setCode(line.get().get("code"));
@@ -206,6 +217,13 @@ public class AmbulatoryAllowanceReferenceDataImporter extends AbstractReferenceD
 	private String getChapter(Map<String, String> line) {
 		String ret = line.get("capitulum") + " - " + chapterMap.get(line.get("capitulum"));
 		return StringUtils.abbreviate(ret, 255);
+	}
+
+	private List<AmbulantePauschalen> getExisting(String code) {
+		Map<String, Object> propertyMap = new LinkedHashMap<String, Object>();
+		propertyMap.put("typ", AmbulantePauschalenTyp.PAUSCHALE.getCode());
+		propertyMap.put("code", code);
+		return EntityUtil.loadByNamedQuery(propertyMap, AmbulantePauschalen.class);
 	}
 
 	private List<AmbulantePauschalen> getExisting(String code, LocalDate validFrom) {

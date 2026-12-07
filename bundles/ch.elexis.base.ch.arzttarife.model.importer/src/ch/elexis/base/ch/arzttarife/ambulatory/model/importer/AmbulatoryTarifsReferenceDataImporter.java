@@ -61,6 +61,8 @@ public class AmbulatoryTarifsReferenceDataImporter extends AbstractReferenceData
 
 		try {
 			monitor.beginTask("Ambulantetarife Import", 100);
+			this.reader = null;
+			this.version = null;
 			this.input = input;
 			lang = getLang();
 
@@ -99,15 +101,26 @@ public class AmbulatoryTarifsReferenceDataImporter extends AbstractReferenceData
 							}
 						}
 					} else {
-							AmbulantePauschalen ambulantePauschale = new AmbulantePauschalen();
-							ambulantePauschale.setTyp(AmbulantePauschalenTyp.TRIGGER.getCode());
-							ambulantePauschale.setCode(line.get().get("lkn"));
-							ambulantePauschale.setText(getText(line.get()));
-							ambulantePauschale.setValidFrom(getValidFrom(line.get()));
-							ambulantePauschale.setValidTo(getValidTo(line.get()));
-							ambulantePauschale.setId(ambulantePauschale.getCode() + "-"
-									+ compactFormatter.format(ambulantePauschale.getValidFrom()));
-							imported.add(ambulantePauschale);
+						List<AmbulantePauschalen> existingNotValidOn = getExisting(line.get().get("lkn"));
+						if (!existingNotValidOn.isEmpty()) {
+							LocalDate validFrom = getValidFrom(line.get());
+							LocalDate closeDate = validFrom.minusDays(1);
+							existingNotValidOn.stream().filter(
+									p -> p.getValidFrom().isBefore(validFrom) && p.getValidTo().isAfter(closeDate))
+									.forEach(p -> {
+										p.setValidTo(closeDate);
+										closed.add(p);
+									});
+						}
+						AmbulantePauschalen ambulantePauschale = new AmbulantePauschalen();
+						ambulantePauschale.setTyp(AmbulantePauschalenTyp.TRIGGER.getCode());
+						ambulantePauschale.setCode(line.get().get("lkn"));
+						ambulantePauschale.setText(getText(line.get()));
+						ambulantePauschale.setValidFrom(getValidFrom(line.get()));
+						ambulantePauschale.setValidTo(getValidTo(line.get()));
+						ambulantePauschale.setId(ambulantePauschale.getCode() + "-"
+								+ compactFormatter.format(ambulantePauschale.getValidFrom()));
+						imported.add(ambulantePauschale);
 					}
 				}
 			}
@@ -175,6 +188,13 @@ public class AmbulatoryTarifsReferenceDataImporter extends AbstractReferenceData
 		return StringUtils
 				.abbreviate(line.get("title_" + lang).replace(StringUtils.LF, ";").replace(StringUtils.CR,
 						StringUtils.EMPTY), 255);
+	}
+
+	private List<AmbulantePauschalen> getExisting(String code) {
+		Map<String, Object> propertyMap = new LinkedHashMap<String, Object>();
+		propertyMap.put("typ", AmbulantePauschalenTyp.TRIGGER.getCode());
+		propertyMap.put("code", code);
+		return EntityUtil.loadByNamedQuery(propertyMap, AmbulantePauschalen.class);
 	}
 
 	private List<AmbulantePauschalen> getExisting(String code, LocalDate validFrom) {

@@ -69,6 +69,7 @@ import ch.elexis.core.model.IPatient;
 import ch.elexis.core.model.IPerson;
 import ch.elexis.core.model.InvoiceState;
 import ch.elexis.core.model.ModelPackage;
+import ch.elexis.core.model.billable.DiscountBillable;
 import ch.elexis.core.model.builder.IInvoiceBillRecordInfoBuilder;
 import ch.elexis.core.model.ch.BillingLaw;
 import ch.elexis.core.model.format.PersonFormatUtil;
@@ -955,8 +956,8 @@ public class Tarmed50Exporter {
 							xtraServiceType.setValue((String) billed.getExtInfo(Constants.FLD_EXT_INDICATIONCODE));
 							serviceType.getXtraService().add(xtraServiceType);
 						}
-						// all 406 will have code 2000
-						if ("406".equals(billable.getCodeSystemCode()) && !isCovid(billable)) {
+						// all 406 will have code 2000, except covid and discount
+						if ("406".equals(billable.getCodeSystemCode()) && !isCovid(billable) && !isDiscount(billable)) {
 							serviceType.setCode("2002");
 							if ((billable instanceof IArticle
 									&& ((IArticle) billable).getTyp() == ArticleTyp.EIGENARTIKEL)
@@ -1118,6 +1119,10 @@ public class Tarmed50Exporter {
 					&& ((IArticle) billable).getSubTyp() == ArticleSubTyp.COVID;
 		}
 		return false;
+	}
+
+	private boolean isDiscount(IBillable billable) {
+		return billable instanceof DiscountBillable;
 	}
 
 	private String getServiceExOrServiceCode(Object obj) {

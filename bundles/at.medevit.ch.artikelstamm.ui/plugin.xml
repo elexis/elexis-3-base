@@ -22,6 +22,14 @@
                   checkEnabled="true">
             </visibleWhen>
          </command>
+         <command
+               commandId="at.medevit.ch.artikelstamm.ui.discount"
+               label="Artikel Rabatt"
+               style="push">
+            <visibleWhen
+                  checkEnabled="true">
+            </visibleWhen>
+         </command>         
       </menuContribution>
    </extension>
    <extension
@@ -40,6 +48,11 @@
             id="at.medevit.ch.artikelstamm.ui.detail"
             name="Article Detail">
       </command>
+      <command
+            defaultHandler="at.medevit.ch.artikelstamm.ui.ArticleDiscountHandler"
+            id="at.medevit.ch.artikelstamm.ui.discount"
+            name="Article Discount">
+      </command>      
    </extension>
    <extension
          point="ch.elexis.core.ui.ViewContribution">

@@ -11,11 +11,11 @@ import org.eclipse.jface.dialogs.InputDialog;
 import org.eclipse.ui.handlers.HandlerUtil;
 
 import at.medevit.ch.artikelstamm.IArtikelstammItem;
-import ch.elexis.core.cdi.PortableServiceLoader;
 import ch.elexis.core.common.ElexisEventTopics;
 import ch.elexis.core.model.IBillable;
 import ch.elexis.core.model.IBilled;
 import ch.elexis.core.model.billable.DiscountBillable;
+import ch.elexis.core.rcp.utils.OsgiServiceUtil;
 import ch.elexis.core.services.IBillingService;
 import ch.elexis.core.services.IContextService;
 import ch.elexis.core.services.holder.ContextServiceHolder;
@@ -40,14 +40,14 @@ public class ArticleDiscountHandler extends AbstractHandler {
 				discount.addCent(val);
 				DiscountBillable discountBillable = new DiscountBillable(article,
 						discount.isNegative() ? discount.getCents() : discount.negate().getCents());
-				IBillingService billingService = PortableServiceLoader.get(IBillingService.class);
+				IBillingService billingService = OsgiServiceUtil.getService(IBillingService.class).orElse(null);
 				if (billingService != null) {
 					billingService.bill(discountBillable, selection.get().getEncounter(), 1.0);
-					PortableServiceLoader.ungetService(billingService);
-					IContextService contextService = PortableServiceLoader.get(IContextService.class);
+					OsgiServiceUtil.ungetService(billingService);
+					IContextService contextService = OsgiServiceUtil.getService(IContextService.class).orElse(null);
 					if (contextService != null) {
 						contextService.postEvent(ElexisEventTopics.EVENT_UPDATE, selection.get().getEncounter());
-						PortableServiceLoader.ungetService(contextService);
+						OsgiServiceUtil.ungetService(contextService);
 					}
 				}
 				return true;

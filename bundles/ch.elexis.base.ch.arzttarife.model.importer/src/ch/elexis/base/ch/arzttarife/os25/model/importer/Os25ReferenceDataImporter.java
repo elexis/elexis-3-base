@@ -77,14 +77,14 @@ public class Os25ReferenceDataImporter extends AbstractReferenceDataImporter imp
 				if (newVersion != null) {
 					ConfigServiceHolder.get().set(REFERENCEDATA_OS25_VERSION, newVersion);
 				}
-				log.info("Finished PS25 import. Imported/updated {} rows for {} codes", result.rows,
+				log.info("Finished OS25 import. Imported/updated {} rows for {} codes", result.rows,
 						result.importedCodes.size());
 			} else {
 				ret = Status.CANCEL_STATUS;
 			}
 			return ret;
 		} catch (Exception e) {
-			log.error("Could not import PS25 tarif", e);
+			log.error("Could not import OS25 tarif", e);
 			return Status.CANCEL_STATUS;
 		}
 	}
@@ -92,7 +92,7 @@ public class Os25ReferenceDataImporter extends AbstractReferenceDataImporter imp
 	private ImportResult importRows(ExcelWrapper xl, IProgressMonitor monitor) {
 		int firstDataRow = HEADER_ROW + 1;
 		int last = xl.getLastRow();
-		monitor.beginTask("PS25 Tarif Import", Math.max(1, last - firstDataRow));
+		monitor.beginTask("OS25 Tarif Import", Math.max(1, last - firstDataRow));
 
 		List<Object> changed = new ArrayList<>();
 		Set<String> importedCodes = new HashSet<>();

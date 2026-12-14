@@ -12,17 +12,18 @@ import ch.elexis.base.ch.arzttarife.occupational.model.importer.OccupationalImpo
 import ch.elexis.base.ch.arzttarife.os25.model.importer.Os25ImporterTest;
 import ch.elexis.base.ch.arzttarife.pandemie.model.importer.PandemieImporterTest;
 import ch.elexis.base.ch.arzttarife.physio.model.importer.PhysioImporterTest;
+import ch.elexis.base.ch.arzttarife.ps25.model.importer.Ps25ImporterTest;
 import ch.elexis.base.ch.arzttarife.psycho.model.importer.PsychoImporterTest;
 import ch.elexis.base.ch.arzttarife.tardoc.model.importer.TardocReferenceDataImporterTest;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.TarmedReferenceDataImporterTest;
 import ch.elexis.base.ch.arzttarife.tarmedallowance.model.importer.TarmedAllowanceImporterTest;
 
 @RunWith(Suite.class)
-@SuiteClasses({ Os25ImporterTest.class, OccupationalImporterTest.class, PsychoImporterTest.class,
-		NutritionImporterTest.class,
-		PhysioImporterTest.class, TarmedAllowanceImporterTest.class, TarmedReferenceDataImporterTest.class,
-		ComplementaryImporterTest.class, PandemieImporterTest.class, TardocReferenceDataImporterTest.class,
-		AmbulatoryAllowanceImporterTest.class, AmbulatoryTarifImporterTest.class })
+@SuiteClasses({ Ps25ImporterTest.class, Os25ImporterTest.class, OccupationalImporterTest.class,
+		PsychoImporterTest.class, NutritionImporterTest.class, PhysioImporterTest.class,
+		TarmedAllowanceImporterTest.class, TarmedReferenceDataImporterTest.class, ComplementaryImporterTest.class,
+		PandemieImporterTest.class, TardocReferenceDataImporterTest.class, AmbulatoryAllowanceImporterTest.class,
+		AmbulatoryTarifImporterTest.class })
 public class AllImporterTests {
 
 }

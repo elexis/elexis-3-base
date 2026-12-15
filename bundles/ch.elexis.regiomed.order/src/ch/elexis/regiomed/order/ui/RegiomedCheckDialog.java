@@ -121,8 +121,9 @@ public class RegiomedCheckDialog extends Dialog {
 			@Override
 			public void changing(LocationEvent event) {
 				if (event.location != null && event.location.startsWith(RegiomedConstants.CONST_REGIOMED_URL_PREFIX)) {
-					handleBrowserAction(event.location);
+					String location = event.location;
 					event.doit = false;
+					Display.getDefault().asyncExec(() -> handleBrowserAction(location));
 				}
 			}
 		});

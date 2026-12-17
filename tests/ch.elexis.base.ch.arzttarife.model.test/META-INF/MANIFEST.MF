@@ -16,6 +16,6 @@ Require-Bundle: org.junit,
  ch.elexis.core.model;bundle-version="3.13.0",
  ch.elexis.core.test.context;bundle-version="3.13.0",
  ch.elexis.core.findings;bundle-version="[3.14.0,4.0.0)",
- ch.elexis.core.rcp;bundle-version="3.14.0"
-Import-Package: ch.elexis.core.findings.util.fhir,
- org.hl7.fhir.r4.model
+ ch.elexis.core.rcp;bundle-version="3.14.0",
+ info.elexis.target.hapi.fhir;bundle-version="7.2.3",
+ ch.elexis.core.findings.util;bundle-version="3.14.0"

@@ -69,7 +69,8 @@ Require-Bundle: org.eclipse.emf.ecore;visibility:=reexport,
  ch.elexis.core.jpa.model;bundle-version="3.14.0",
  ch.elexis.core.services;bundle-version="3.14.0",
  ch.elexis.core.findings;bundle-version="3.14.0",
- ch.elexis.core.importer.div;bundle-version="3.14.0"
+ ch.elexis.core.importer.div;bundle-version="3.14.0",
+ info.elexis.target.hapi.fhir;bundle-version="7.2.3"
 Bundle-ActivationPolicy: lazy
 Service-Component: OSGI-INF/ch.elexis.base.ch.arzttarife.adjuster.TarmedVerrechnebarAdjuster.xml,
  OSGI-INF/ch.elexis.base.ch.arzttarife.coding.SectionCodeCodingContribution.xml,
@@ -106,5 +107,4 @@ Import-Package: ch.elexis.core.findings.util.fhir,
  org.apache.commons.io;version="[2.16.0,3.0.0)",
  org.apache.commons.text;version="[1.15.0,2.0.0)",
  org.eclipse.persistence.internal.weaving;version="[4.0.0,5.0.0)";resolution:=optional,
- org.hl7.fhir.r4.model,
  org.osgi.service.event;version="[1.4.0,2.0.0)"

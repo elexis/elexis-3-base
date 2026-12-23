@@ -163,8 +163,10 @@
 						</environment>
 					</environments>
 					<dependency-resolution>
-						<!-- do not resolve optional bundles/packages during build -->
-						<optionalDependencies>ignore</optionalDependencies>
+						<!-- optional dependencies are resolved (Tycho default, as in core): Tycho 5 puts only resolved
+						     (wired) transitive dependencies on the compile classpath, e.g. the optional
+						     org.eclipse.persistence.core of ch.elexis.core.jpa.entities that the woven entities need.
+						     'ignore' was added for org.eclipse.rap.rwt (agenda.ui, 2020), which is no longer used. -->
 						<profileProperties>
 							<org.eclipse.justj.buildtime>true</org.eclipse.justj.buildtime>
 						</profileProperties>

@@ -137,7 +137,7 @@
 					<!-- every unit with its exact version, all from the archive repository (no other p2 repositories
 					     for the target) -->
 					<target>
-						<uri>https://download.elexis.info/elexis/target/${elexis.target}/elexis-archive.target</uri>
+						<uri>https://download.elexis.info/elexis/target/${elexis.target}/ide.target</uri>
 					</target>
 					<pomDependencies>wrapAsBundle</pomDependencies>
 					<environments>

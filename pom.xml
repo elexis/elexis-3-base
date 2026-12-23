@@ -39,11 +39,17 @@
 		<url>https://www.elexis.info</url>
 	</organization>
 	<properties>
-		<elexis.target>2025-03-java21</elexis.target>
+		<!-- target platform release, see https://github.com/elexis/elexis-target (branch of the same name);
+		     resolved from the archived (self-contained) copy published at
+		     https://download.elexis.info/elexis/target/${elexis.target}/ -->
+		<elexis.target>2026-12-java25</elexis.target>
 		<git.core.branch>master</git.core.branch>
+		<!-- p2 repository of elexis-3-core; for a local build against a local core build use e.g.
+		     -Delexis.core.p2=file:///path/to/elexis-3-core/ch.elexis.core.p2site/target/repository -->
+		<elexis.core.p2>https://download.elexis.info/elexis/${git.core.branch}/p2/elexis-3-core</elexis.core.p2>
 		<formatterConfigFile>
 			https://raw.githubusercontent.com/elexis/elexis-3-core/master/Elexis_formatter_2022_03.xml</formatterConfigFile>
-		<tycho.version>4.0.12</tycho.version>
+		<tycho.version>5.0.4</tycho.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<tycho-groupid>org.eclipse.tycho</tycho-groupid>
 		<buildplan.plugin.version>1.5</buildplan.plugin.version>
@@ -52,14 +58,8 @@
 	</properties>
 	<repositories>
 		<repository>
-			<id>elexis.3.target</id>
-			<url>https://download.elexis.info/elexis/target/${elexis.target}/</url>
-			<layout>p2</layout>
-		</repository>
-		<repository>
 			<id>elexis.3.core</id>
-			<url>
-				https://download.elexis.info/elexis/${git.core.branch}/p2/elexis-3-core</url>
+			<url>${elexis.core.p2}</url>
 			<layout>p2</layout>
 		</repository>
 			<repository>
@@ -134,24 +134,12 @@
 				<groupId>org.eclipse.tycho</groupId>
 				<artifactId>target-platform-configuration</artifactId>
 				<configuration>
+					<!-- every unit with its exact version, all from the archive repository (no other p2 repositories
+					     for the target) -->
+					<target>
+						<uri>https://download.elexis.info/elexis/target/${elexis.target}/elexis-archive.target</uri>
+					</target>
 					<pomDependencies>wrapAsBundle</pomDependencies>
-					<dependency-resolution>
-						<!-- do not resolve optional bundles/packages during
-						build -->
-						<optionalDependencies>ignore</optionalDependencies>
-						<extraRequirements>
-							<requirement>
-								<type>eclipse-plugin</type>
-								<id>javax.servlet</id>
-								<versionRange>0.0.0</versionRange>
-							</requirement>
-							<requirement>
-								<type>eclipse-plugin</type>
-								<id>javax.xml</id>
-								<versionRange>0.0.0</versionRange>
-							</requirement>
-						</extraRequirements>
-					</dependency-resolution>
 					<environments>
 						<environment>
 							<os>linux</os>
@@ -175,6 +163,8 @@
 						</environment>
 					</environments>
 					<dependency-resolution>
+						<!-- do not resolve optional bundles/packages during build -->
+						<optionalDependencies>ignore</optionalDependencies>
 						<profileProperties>
 							<org.eclipse.justj.buildtime>true</org.eclipse.justj.buildtime>
 						</profileProperties>

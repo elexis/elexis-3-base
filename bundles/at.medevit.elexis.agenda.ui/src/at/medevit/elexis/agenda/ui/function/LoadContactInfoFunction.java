@@ -2,7 +2,7 @@ package at.medevit.elexis.agenda.ui.function;
 
 import org.apache.commons.lang3.StringUtils;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 

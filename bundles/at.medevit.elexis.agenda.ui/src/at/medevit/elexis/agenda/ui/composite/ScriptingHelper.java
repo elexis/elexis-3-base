@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 import org.apache.commons.lang3.StringUtils;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 
 import at.medevit.elexis.agenda.ui.composite.IAgendaComposite.AgendaSpanSize;
 import at.medevit.elexis.agenda.ui.rcprap.SingleSourceUtil;

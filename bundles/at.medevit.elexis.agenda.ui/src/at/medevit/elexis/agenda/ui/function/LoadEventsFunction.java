@@ -16,7 +16,7 @@ import org.eclipse.swt.widgets.Display;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
@@ -175,6 +175,7 @@ public class LoadEventsFunction extends AbstractBrowserFunction {
 		cache = CacheBuilder.newBuilder().maximumSize(7).build(new TimeSpanLoader());
 		timer = new Timer("Agenda check for updates", true); //$NON-NLS-1$
 		timer.schedule(new CheckForUpdatesTimerTask(this, uiSynchronize), 10000, 10000);
+		browser.addDisposeListener(e -> timer.cancel());
 	}
 
 	@Override
@@ -342,14 +343,6 @@ public class LoadEventsFunction extends AbstractBrowserFunction {
 			timer.cancel();
 		}
 		super.dispose();
-	}
-
-	@Override
-	public void dispose(boolean remove) {
-		if (timer != null) {
-			timer.cancel();
-		}
-		super.dispose(remove);
 	}
 
 	public Set<String> getResources() {

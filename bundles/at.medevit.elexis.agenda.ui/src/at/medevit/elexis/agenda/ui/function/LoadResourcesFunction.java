@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 

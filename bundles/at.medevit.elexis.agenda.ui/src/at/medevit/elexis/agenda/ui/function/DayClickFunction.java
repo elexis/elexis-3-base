@@ -6,7 +6,7 @@ import java.util.Map;
 
 import org.eclipse.jface.dialogs.MessageDialog;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 
 import ch.elexis.core.model.IAppointment;
 import ch.elexis.core.model.builder.IAppointmentBuilder;

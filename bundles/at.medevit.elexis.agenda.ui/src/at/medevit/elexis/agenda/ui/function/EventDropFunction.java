@@ -7,7 +7,7 @@ import java.util.Objects;
 import org.eclipse.swt.widgets.Display;
 import org.slf4j.LoggerFactory;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 
 import at.medevit.elexis.agenda.ui.composite.ScriptingHelper;
 import ch.elexis.agenda.composite.AppointmentDetailComposite;

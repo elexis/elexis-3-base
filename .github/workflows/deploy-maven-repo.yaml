@@ -1,0 +1,80 @@
+name: Deploy Static Maven Repo
+
+# Builds the reusable (non-OSGi) bundles and publishes them as a static
+# maven repository to download.elexis.info, where plain (non-Tycho) maven
+# builds can consume them without any credentials:
+#
+#   https://download.elexis.info/elexis/<branch>/maven/elexis-3-base/
+#
+# The bundles depend on elexis-3-core bundles, which Tycho resolves from the
+# p2 site of the same branch (-Dgit.core.branch, see build-p2-site.yaml).
+# Consumers resolve the core bundles from the elexis-3-core static maven
+# repository (see elexis-3-core/ch.elexis.sdk/maven-packages.md).
+# Manual dispatch only for now; tests run in build-p2-site.yaml on every push.
+
+env:
+  BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+  DEPLOY_SECRET: ${{ secrets.SSH_PRIVATE_KEY_ED25519_BASE64 }}
+  DOCKER_BUILD_IMAGE: ghcr.io/elexis/docker-build:2025-03-java21
+  # Single line on purpose: a folded block scalar would insert spaces that
+  # break the -pl argument. -am also builds/deploys the reactor dependencies
+  # of these modules: Tycho wires reactor projects from Require-Bundle, so
+  # ch.elexis.base.solr pulls in ch.elexis.omnivore (pomless, no committed
+  # pom.xml), which is only available from the reactor, not the p2 target
+  # platform. Its generated pom is deployed as well, and ch.elexis.base.solr
+  # consumers resolve it transitively.
+  MODULES: "ch.elexis.base.ch.arzttarife.model,ch.elexis.base.ch.ticode,ch.elexis.base.solr,ch.elexis.global_inbox.core"
+
+on:
+  workflow_dispatch:
+
+# Serialize runs: concurrent deploys could corrupt maven-metadata.xml on the server.
+concurrency:
+  group: maven-repo-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, Linux, x64, Docker]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pull docker image ${{ env.DOCKER_BUILD_IMAGE }}
+        run: docker pull ${{ env.DOCKER_BUILD_IMAGE }}
+
+      - name: build and deploy to local file repository
+        run: |
+          rm -rf target/maven-repo
+          docker run --rm --init \
+            -v "$(pwd)":/usr/src/mymaven \
+            -v "$(eval echo ~$USER)/m2-${{ env.BRANCH_NAME }}":/root/.m2 \
+            -w /usr/src/mymaven \
+            ${{ env.DOCKER_BUILD_IMAGE }} \
+            mvn -V -B -T 1C -f bundles/pom.xml -pl ${{ env.MODULES }} -am \
+            clean deploy -DskipTests \
+            -Dgit.core.branch=${{ env.BRANCH_NAME }} \
+            -DaltDeploymentRepository=static::default::file:///usr/src/mymaven/target/maven-repo
+
+      - name: prune old snapshot builds (keep latest + 5 previous per version)
+        run: |
+          command -v python3 >/dev/null || { echo "python3 is required on the runner"; exit 1; }
+          python3 .github/workflows/prune-maven-repo.py target/maven-repo --keep-newest 6
+
+      - name: publish to download.elexis.info
+        run: |
+          eval $(ssh-agent -s)
+          ssh-add <(echo "${{ env.DEPLOY_SECRET }}" | base64 -d)
+          # NOTE: no --delete here, older versions must be kept on the server
+          rsync -aiv --mkpath -e ssh target/maven-repo/ \
+            deploy@download.medelexis.ch:download.elexis.info/elexis/${{ env.BRANCH_NAME }}/maven/elexis-3-base/
+          eval $(ssh-agent -k)
+
+      - name: verify publication
+        run: |
+          curl -fsSL "https://download.elexis.info/elexis/${{ env.BRANCH_NAME }}/maven/elexis-3-base/ch/elexis/base/ch.elexis.base.ch.ticode/maven-metadata.xml" \
+            | grep -q "ch.elexis.base.ch.ticode" \
+            && echo "static maven repo is reachable" \
+            || { echo "published repo is not reachable"; exit 1; }

@@ -29,7 +29,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 
 import at.medevit.elexis.agenda.ui.function.ContextMenuFunction;
 import at.medevit.elexis.agenda.ui.function.DayClickFunction;

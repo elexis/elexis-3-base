@@ -3,8 +3,8 @@ package at.medevit.elexis.agenda.ui.function;
 import org.eclipse.e4.ui.model.application.ui.basic.MPart;
 import org.slf4j.LoggerFactory;
 
-import com.equo.chromium.swt.Browser;
-import com.equo.chromium.swt.BrowserFunction;
+import org.eclipse.swt.browser.Browser;
+import org.eclipse.swt.browser.BrowserFunction;
 
 import at.medevit.elexis.agenda.ui.view.AgendaView;
 

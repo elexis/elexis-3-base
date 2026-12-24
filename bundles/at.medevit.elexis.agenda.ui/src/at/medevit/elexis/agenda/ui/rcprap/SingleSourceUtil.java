@@ -9,7 +9,7 @@ import org.osgi.framework.FrameworkUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.equo.chromium.swt.Browser;
+import org.eclipse.swt.browser.Browser;
 
 public class SingleSourceUtil {
 

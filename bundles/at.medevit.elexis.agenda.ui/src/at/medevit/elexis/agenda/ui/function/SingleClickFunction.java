@@ -3,8 +3,8 @@ package at.medevit.elexis.agenda.ui.function;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
 
-import com.equo.chromium.swt.Browser;
-import com.equo.chromium.swt.BrowserFunction;
+import org.eclipse.swt.browser.Browser;
+import org.eclipse.swt.browser.BrowserFunction;
 
 import at.medevit.elexis.agenda.ui.composite.ScriptingHelper;
 import ch.elexis.core.model.IAppointment;

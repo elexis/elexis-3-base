@@ -50,6 +50,7 @@
 		<formatterConfigFile>
 			https://raw.githubusercontent.com/elexis/elexis-3-core/master/Elexis_formatter_2022_03.xml</formatterConfigFile>
 		<tycho.version>5.0.4</tycho.version>
+		<maven.repo.skipPomGeneration>false</maven.repo.skipPomGeneration>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<tycho-groupid>org.eclipse.tycho</tycho-groupid>
 		<buildplan.plugin.version>1.5</buildplan.plugin.version>
@@ -266,6 +267,7 @@
 					</dependencies>
 					<configuration>
 						<strictBinIncludes>false</strictBinIncludes>
+						<skipPomGeneration>${maven.repo.skipPomGeneration}</skipPomGeneration>
 						<format>yyyyMMdd-HHmm</format>
 						<timestampProvider>jgit</timestampProvider>
 						<jgit.ignore>

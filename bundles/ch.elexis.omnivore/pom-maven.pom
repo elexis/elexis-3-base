@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Deploy-only pom for the static maven repository build of this bundle.
+     The RCP product build uses Tycho pomless (no pom.xml in this directory)
+     and never reads this file; this file is only used by deploy-maven-repo.yaml:
+       mvn -f bundles/ch.elexis.omnivore/pom-maven.pom clean deploy
+     The .pom suffix is required: Tycho's pomless polyglot mapping would
+     otherwise hijack any pom file not named pom.xml in a bundle directory
+     without pom.xml and regenerate the model from META-INF/MANIFEST.MF
+     (takari polyglot explicitly exempts file names ending in .pom).
+     The root pom's pluginManagement sets
+     skipPomGeneration=${maven.repo.skipPomGeneration} (default false, so
+     product builds are unchanged); the deploy job passes
+     -Dmaven.repo.skipPomGeneration=true, which keeps the deployed pom
+     identical to this file: consumers see exactly the dependencies
+     declared below - deterministic, no Tycho p2-closure mapping. -->
+<project
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+	xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>ch.elexis.base</groupId>
+		<artifactId>ch.elexis.base.bundles</artifactId>
+		<version>3.14.0-SNAPSHOT</version>
+	</parent>
+	<artifactId>ch.elexis.omnivore</artifactId>
+	<packaging>eclipse-plugin</packaging>
+	<name>[bundle] Elexis Omnivore</name>
+	<organization>
+		<name>elexis.info</name>
+	</organization>
+	<repositories>
+		<!-- static maven repo of elexis-3-core, same branch: resolves the
+		     ch.elexis.core:* dependencies below at build time and lets
+		     consumers resolve them transitively. Only this deploy build
+		     reads this file, so product builds are unaffected. -->
+		<repository>
+			<id>elexis.3.core.maven</id>
+			<url>https://download.elexis.info/elexis/${git.core.branch}/maven/elexis-3-core/</url>
+			<snapshots>
+				<enabled>true</enabled>
+				<updatePolicy>always</updatePolicy>
+			</snapshots>
+		</repository>
+	</repositories>
+	<build>
+		<sourceDirectory>src</sourceDirectory>
+		<plugins>
+			<plugin>
+				<groupId>io.smallrye</groupId>
+				<artifactId>jandex-maven-plugin</artifactId>
+				<version>${jandex-plugin.version}</version>
+				<executions>
+					<execution>
+						<id>make-index</id>
+						<goals>
+							<goal>jandex</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+	<dependencies>
+		<!-- code-level imports, mapped to the jars that contain them -->
+		<dependency>
+			<groupId>ch.elexis.core</groupId>
+			<artifactId>ch.elexis.core</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>ch.elexis.core</groupId>
+			<artifactId>ch.elexis.core.cdi</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>ch.elexis.core</groupId>
+			<artifactId>ch.elexis.core.services</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-lang3</artifactId>
+			<version>3.22.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>2.0.20</version>
+		</dependency>
+	</dependencies>
+</project>

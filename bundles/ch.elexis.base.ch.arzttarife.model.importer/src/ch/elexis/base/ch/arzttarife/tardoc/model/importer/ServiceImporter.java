@@ -3,6 +3,7 @@ package ch.elexis.base.ch.arzttarife.tardoc.model.importer;
 import java.io.IOException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
@@ -22,21 +23,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import ch.elexis.arzttarife_schweiz.Messages;
+import ch.elexis.base.ch.arzttarife.model.importer.ImportCacheDb;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.EntityUtil;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.ImporterUtil;
 import ch.elexis.core.jpa.entities.TardocExtension;
 import ch.elexis.core.jpa.entities.TardocKumulation;
 import ch.elexis.core.jpa.entities.TardocLeistung;
 import ch.elexis.core.jpa.model.util.JpaModelUtil;
-import ch.rgw.tools.JdbcLink;
-import ch.rgw.tools.JdbcLink.Stm;
 import ch.rgw.tools.TimeTool;
 
 public class ServiceImporter {
 
 	private static final Logger logger = LoggerFactory.getLogger(ServiceImporter.class);
 
-	private JdbcLink cacheDb;
+	private ImportCacheDb cacheDb;
 	private String lang;
 	private String law;
 
@@ -54,7 +54,7 @@ public class ServiceImporter {
 	private DateTimeFormatter tarmedFormatter = new DateTimeFormatterBuilder().appendPattern("yyyy-MM-dd hh:mm:ss") // .parseLenient()
 			.appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true).toFormatter();
 
-	public ServiceImporter(JdbcLink cacheDb, ChapterImporter chapterImporter, String lang, String law) {
+	public ServiceImporter(ImportCacheDb cacheDb, ChapterImporter chapterImporter, String lang, String law) {
 		this.cacheDb = cacheDb;
 		this.lang = lang;
 		this.law = law;
@@ -68,14 +68,12 @@ public class ServiceImporter {
 	}
 
 	public IStatus doImport(IProgressMonitor ipm) throws SQLException, IOException {
-		Stm servicesStm = null;
-		try {
+		try (Statement servicesStm = cacheDb.createStatement();
+				ResultSet res = servicesStm.executeQuery(String.format("SELECT * FROM %sLEISTUNG", //$NON-NLS-1$
+						TardocReferenceDataImporter.ImportPrefix))) {
 			ipm.subTask(Messages.TarmedImporter_singleLst);
 
 			int count = 0;
-			servicesStm = cacheDb.getStatement();
-			ResultSet res = servicesStm.query(String.format("SELECT * FROM %sLEISTUNG", //$NON-NLS-1$
-					TardocReferenceDataImporter.ImportPrefix));
 			while (res.next()) {
 				code = res.getString("LNR");
 				initValidTime(res);
@@ -180,12 +178,7 @@ public class ServiceImporter {
 					return Status.CANCEL_STATUS;
 				}
 			}
-			res.close();
 			logger.debug("Imported " + count + " services");
-		} finally {
-			if (servicesStm != null) {
-				cacheDb.releaseStatement(servicesStm);
-			}
 		}
 		return Status.OK_STATUS;
 	}
@@ -226,62 +219,56 @@ public class ServiceImporter {
 	 * @throws SQLException
 	 */
 	private void importKumulations() throws SQLException {
-		Stm subStm = cacheDb.getStatement();
-		try {
-			try (ResultSet res = subStm
-					.query(String.format("SELECT * FROM %sLEISTUNG_KUMULATION WHERE LNR_MASTER='%s' AND ART_MASTER='L'",
-							TardocReferenceDataImporter.ImportPrefix, code))) {
-				TimeTool fromTime = new TimeTool();
-				TimeTool toTime = new TimeTool();
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet res = subStm.executeQuery(String.format(
+						"SELECT * FROM %sLEISTUNG_KUMULATION WHERE LNR_MASTER='%s' AND ART_MASTER='L'",
+						TardocReferenceDataImporter.ImportPrefix, code))) {
+			TimeTool fromTime = new TimeTool();
+			TimeTool toTime = new TimeTool();
 
-				List<Object> kumulations = new ArrayList<>();
-				boolean skip = false;
-				while (res != null && res.next()) {
-					skip = false;
-					fromTime.set(res.getString("GUELTIG_VON"));
-					toTime.set(res.getString("GUELTIG_BIS"));
+			List<Object> kumulations = new ArrayList<>();
+			boolean skip = false;
+			while (res != null && res.next()) {
+				skip = false;
+				fromTime.set(res.getString("GUELTIG_VON"));
+				toTime.set(res.getString("GUELTIG_BIS"));
 
-					TardocKumulation kumulation = new TardocKumulation();
-					kumulation.setMasterCode(code);
-					kumulation.setMasterArt(res.getString("ART_MASTER"));
-					kumulation.setSlaveCode(res.getString("LNR_SLAVE"));
-					kumulation.setSlaveArt(res.getString("ART_SLAVE"));
-					kumulation.setTyp(res.getString("TYP"));
-					kumulation.setView(res.getString("ANZEIGE"));
-					kumulation.setValidSide(res.getString("GUELTIG_SEITE"));
-					kumulation.setValidFrom(fromTime.toLocalDate());
-					kumulation.setValidTo(toTime.toLocalDate());
-					kumulation.setLaw(law);
+				TardocKumulation kumulation = new TardocKumulation();
+				kumulation.setMasterCode(code);
+				kumulation.setMasterArt(res.getString("ART_MASTER"));
+				kumulation.setSlaveCode(res.getString("LNR_SLAVE"));
+				kumulation.setSlaveArt(res.getString("ART_SLAVE"));
+				kumulation.setTyp(res.getString("TYP"));
+				kumulation.setView(res.getString("ANZEIGE"));
+				kumulation.setValidSide(res.getString("GUELTIG_SEITE"));
+				kumulation.setValidFrom(fromTime.toLocalDate());
+				kumulation.setValidTo(toTime.toLocalDate());
+				kumulation.setLaw(law);
 
-					// same code (TarmedLeistung) can be imported multiple times, filter out already
-					// imported kumulation
-					// .masterCode.masterArt.typ
-					HashMap<String, Object> propertyMap = new HashMap<String, Object>();
-					propertyMap.put("masterCode", kumulation.getMasterCode());
-					propertyMap.put("masterArt", kumulation.getMasterArt());
-					propertyMap.put("typ", kumulation.getTyp());
-					List<TardocKumulation> existing = EntityUtil.loadByNamedQuery(propertyMap, TardocKumulation.class);
-					if (existing != null && !existing.isEmpty()) {
-						for (TardocKumulation existingKumulation : existing) {
-							if (existingKumulation.getSlaveCode().equals(kumulation.getSlaveCode())
-									&& existingKumulation.getSlaveArt().equals(kumulation.getSlaveArt())
-									&& existingKumulation.getValidFrom().isEqual(kumulation.getValidFrom())
-									&& existingKumulation.getValidTo().isEqual(kumulation.getValidTo())) {
-								skip = true;
-								break;
-							}
+				// same code (TarmedLeistung) can be imported multiple times, filter out already
+				// imported kumulation
+				// .masterCode.masterArt.typ
+				HashMap<String, Object> propertyMap = new HashMap<String, Object>();
+				propertyMap.put("masterCode", kumulation.getMasterCode());
+				propertyMap.put("masterArt", kumulation.getMasterArt());
+				propertyMap.put("typ", kumulation.getTyp());
+				List<TardocKumulation> existing = EntityUtil.loadByNamedQuery(propertyMap, TardocKumulation.class);
+				if (existing != null && !existing.isEmpty()) {
+					for (TardocKumulation existingKumulation : existing) {
+						if (existingKumulation.getSlaveCode().equals(kumulation.getSlaveCode())
+								&& existingKumulation.getSlaveArt().equals(kumulation.getSlaveArt())
+								&& existingKumulation.getValidFrom().isEqual(kumulation.getValidFrom())
+								&& existingKumulation.getValidTo().isEqual(kumulation.getValidTo())) {
+							skip = true;
+							break;
 						}
 					}
-					if (!skip) {
-						kumulations.add(kumulation);
-					}
 				}
-				EntityUtil.save(kumulations);
+				if (!skip) {
+					kumulations.add(kumulation);
+				}
 			}
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
-			}
+			EntityUtil.save(kumulations);
 		}
 	}
 
@@ -289,10 +276,10 @@ public class ServiceImporter {
 		String[] ret = new String[2];
 		StringBuilder sbAnd = new StringBuilder();
 		StringBuilder sbOr = new StringBuilder();
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm.query(String.format("SELECT * FROM %sLEISTUNG_KOMBINATION WHERE LNR_MASTER='%s'",
-					TardocReferenceDataImporter.ImportPrefix, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format(
+						"SELECT * FROM %sLEISTUNG_KOMBINATION WHERE LNR_MASTER='%s'",
+						TardocReferenceDataImporter.ImportPrefix, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getValidValueMaps(rsub, validFrom);
 			if (!validResults.isEmpty()) {
 				for (Map<String, String> map : validResults) {
@@ -313,11 +300,6 @@ public class ServiceImporter {
 					}
 				}
 			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
-			}
 		}
 		ret[0] = sbAnd.toString();
 		ret[1] = sbOr.toString();
@@ -326,11 +308,10 @@ public class ServiceImporter {
 
 	private String getLimits() throws SQLException, IOException {
 		StringBuilder sb = new StringBuilder();
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm
-					.query(String.format("SELECT * FROM %sLEISTUNG_MENGEN_ZEIT WHERE LNR='%s' AND ART='L'",
-							TardocReferenceDataImporter.ImportPrefix, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format(
+						"SELECT * FROM %sLEISTUNG_MENGEN_ZEIT WHERE LNR='%s' AND ART='L'",
+						TardocReferenceDataImporter.ImportPrefix, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getValidValueMaps(rsub, validFrom);
 			if (!validResults.isEmpty()) {
 				for (Map<String, String> map : validResults) {
@@ -342,21 +323,15 @@ public class ServiceImporter {
 					sb.append(map.get("REGEL_EL_ABR")).append("#"); //$NON-NLS-1$ //$NON-NLS-2$
 				}
 			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
-			}
 		}
 		return sb.toString();
 	}
 
 	private String getGroups() throws SQLException, IOException {
 		StringBuilder sb = new StringBuilder();
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm.query(String.format("SELECT * FROM %sLEISTUNG_GRUPPEN WHERE LNR='%s'",
-					TardocReferenceDataImporter.ImportPrefix, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format("SELECT * FROM %sLEISTUNG_GRUPPEN WHERE LNR='%s'",
+						TardocReferenceDataImporter.ImportPrefix, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getAllValueMaps(rsub);
 			if (!validResults.isEmpty()) {
 				for (Map<String, String> map : validResults) {
@@ -370,21 +345,15 @@ public class ServiceImporter {
 					sb.append("[").append(from.toString()).append("|").append(to.toString()).append("]");
 				}
 			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
-			}
 		}
 		return sb.toString();
 	}
 
 	private String getAge() throws SQLException, IOException {
 		StringBuilder sb = new StringBuilder();
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm.query(String.format("SELECT * FROM %sLEISTUNG_ALTER WHERE LNR='%s'",
-					TardocReferenceDataImporter.ImportPrefix, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format("SELECT * FROM %sLEISTUNG_ALTER WHERE LNR='%s'",
+						TardocReferenceDataImporter.ImportPrefix, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getAllValueMaps(rsub);
 			if (!validResults.isEmpty()) {
 				for (Map<String, String> map : validResults) {
@@ -404,11 +373,6 @@ public class ServiceImporter {
 						logger.warn("Exception on age import, continuing", e);
 					}
 				}
-			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
 			}
 		}
 		return sb.toString();
@@ -463,10 +427,10 @@ public class ServiceImporter {
 
 	private String getSlavesString() throws SQLException, IOException {
 		StringBuilder sb = new StringBuilder();
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm.query(String.format("SELECT * FROM %sLEISTUNG_HIERARCHIE WHERE LNR_MASTER='%s'",
-					TardocReferenceDataImporter.ImportPrefix, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format(
+						"SELECT * FROM %sLEISTUNG_HIERARCHIE WHERE LNR_MASTER='%s'",
+						TardocReferenceDataImporter.ImportPrefix, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getAllValueMaps(rsub);
 			if (!validResults.isEmpty()) {
 				// do not import directly as bezug, that will lead to incorrect bills
@@ -480,11 +444,6 @@ public class ServiceImporter {
 					LocalDate to = LocalDate.parse(map.get("GUELTIG_BIS"), tarmedFormatter);
 					sb.append("[").append(from.toString()).append("|").append(to.toString()).append("]");
 				}
-			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
 			}
 		}
 		return sb.toString();
@@ -500,10 +459,10 @@ public class ServiceImporter {
 	 */
 	private String[] getTexts() throws SQLException, IOException {
 		String[] ret = new String[3];
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm.query(String.format("SELECT * FROM %sLEISTUNG_TEXT WHERE SPRACHE='%s' AND LNR='%s'",
-					TardocReferenceDataImporter.ImportPrefix, lang, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format(
+						"SELECT * FROM %sLEISTUNG_TEXT WHERE SPRACHE='%s' AND LNR='%s'",
+						TardocReferenceDataImporter.ImportPrefix, lang, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getValidValueMaps(rsub, validFrom);
 			if (!validResults.isEmpty()) {
 				Map<String, String> row = ImporterUtil.getLatestMap(validResults);
@@ -511,29 +470,19 @@ public class ServiceImporter {
 				ret[1] = row.get("MED_INTERPRET"); //$NON-NLS-1$
 				ret[2] = row.get("TECH_INTERPRET"); //$NON-NLS-1$
 			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
-			}
 		}
 		return ret;
 	}
 
 	private String getQLDignitaet() throws SQLException, IOException {
 		String ret = StringUtils.EMPTY;
-		Stm subStm = cacheDb.getStatement();
-		try {
-			ResultSet rsub = subStm.query(String.format("SELECT * FROM %sLEISTUNG_DIGNIQUALI WHERE LNR='%s'",
-					TardocReferenceDataImporter.ImportPrefix, code)); // $NON-NLS-1$
+		try (Statement subStm = cacheDb.createStatement();
+				ResultSet rsub = subStm.executeQuery(String.format(
+						"SELECT * FROM %sLEISTUNG_DIGNIQUALI WHERE LNR='%s'",
+						TardocReferenceDataImporter.ImportPrefix, code))) { // $NON-NLS-1$
 			List<Map<String, String>> validResults = ImporterUtil.getValidValueMaps(rsub, validFrom);
 			if (!validResults.isEmpty()) {
 				ret = validResults.stream().map(m -> m.get("QL_DIGNITAET")).sorted().collect(Collectors.joining("|"));
-			}
-			rsub.close();
-		} finally {
-			if (subStm != null) {
-				cacheDb.releaseStatement(subStm);
 			}
 		}
 		return ret;

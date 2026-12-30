@@ -5,6 +5,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Iterator;
 import java.util.Set;
 
@@ -19,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import ch.elexis.arzttarife_schweiz.Messages;
+import ch.elexis.base.ch.arzttarife.model.importer.ImportCacheDb;
 import ch.elexis.base.ch.arzttarife.tardoc.model.VersionUtil;
 import ch.elexis.base.ch.arzttarife.tarmed.prefs.PreferenceConstants;
 import ch.elexis.core.constants.Preferences;
@@ -27,8 +29,6 @@ import ch.elexis.core.interfaces.AbstractReferenceDataImporter;
 import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jdt.Nullable;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
-import ch.rgw.tools.JdbcLink;
-import ch.rgw.tools.JdbcLink.Stm;
 import ch.rgw.tools.TimeTool;
 
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=tardoc")
@@ -38,7 +38,7 @@ public class TardocReferenceDataImporter extends AbstractReferenceDataImporter i
 
 	public static final String ImportPrefix = "TARDOC_IMPORT_";
 
-	protected JdbcLink cacheDb = null; // As we have problems parsing dates using the postgresql-JdBC,
+	protected ImportCacheDb cacheDb = null; // As we have problems parsing dates using the postgresql-JdBC,
 	protected String lang;
 
 	private AccessWrapper aw;
@@ -60,8 +60,12 @@ public class TardocReferenceDataImporter extends AbstractReferenceDataImporter i
 		}
 
 		// init database connection
-		cacheDb = new JdbcLink("org.h2.Driver", "jdbc:h2:mem:tardoc_import", "h2");
-		cacheDb.connect(StringUtils.EMPTY, StringUtils.EMPTY);
+		try {
+			cacheDb = new ImportCacheDb("tardoc_import");
+		} catch (SQLException e) {
+			logger.error("Failed to init cache database", e);
+			return Status.CANCEL_STATUS;
+		}
 
 		if (openAccessDatabase(input) != Status.OK_STATUS || deleteCachedAccessTables() != Status.OK_STATUS
 				|| importAllAccessTables() != Status.OK_STATUS) {
@@ -118,7 +122,7 @@ public class TardocReferenceDataImporter extends AbstractReferenceDataImporter i
 			if (deleteCachedAccessTables() != Status.OK_STATUS) {
 				return Status.CANCEL_STATUS;
 			}
-			cacheDb.disconnect();
+			cacheDb.close();
 		}
 		return ret;
 	}
@@ -215,7 +219,7 @@ public class TardocReferenceDataImporter extends AbstractReferenceDataImporter i
 		}
 	}
 
-	private void createIndexForTable(String tablename, JdbcLink cacheDb) {
+	private void createIndexForTable(String tablename, ImportCacheDb cacheDb) throws SQLException {
 		String cacheTableName = ImportPrefix + tablename;
 		if ("LEISTUNG_TEXT".equals(tablename)) {
 			createIndexOn(cacheTableName, "_IDX1", "LNR");
@@ -237,12 +241,9 @@ public class TardocReferenceDataImporter extends AbstractReferenceDataImporter i
 		}
 	}
 
-	private void createIndexOn(String tablename, String indexPrefix, String columnName) {
-		Stm stm = cacheDb.getStatement();
-		try {
-			stm.exec("CREATE INDEX " + tablename + indexPrefix + " on " + tablename + " (" + columnName + ");");
-		} finally {
-			cacheDb.releaseStatement(stm);
+	private void createIndexOn(String tablename, String indexPrefix, String columnName) throws SQLException {
+		try (Statement stm = cacheDb.createStatement()) {
+			stm.execute("CREATE INDEX " + tablename + indexPrefix + " on " + tablename + " (" + columnName + ");");
 		}
 		logger.debug("Created cache db index [" + tablename + indexPrefix + "] on [" + columnName + "]");
 	}

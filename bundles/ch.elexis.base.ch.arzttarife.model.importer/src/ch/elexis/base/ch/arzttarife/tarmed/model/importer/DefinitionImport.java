@@ -2,6 +2,7 @@ package ch.elexis.base.ch.arzttarife.tarmed.model.importer;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,18 +13,17 @@ import org.eclipse.core.runtime.Status;
 import org.slf4j.LoggerFactory;
 
 import ch.elexis.arzttarife_schweiz.Messages;
+import ch.elexis.base.ch.arzttarife.model.importer.ImportCacheDb;
 import ch.elexis.core.jpa.entities.TarmedDefinitionen;
-import ch.rgw.tools.JdbcLink;
-import ch.rgw.tools.JdbcLink.Stm;
 import ch.rgw.tools.TimeTool;
 
 public class DefinitionImport {
 
-	private JdbcLink cacheDb;
+	private ImportCacheDb cacheDb;
 	private String lang;
 	private String law;
 
-	public DefinitionImport(JdbcLink cacheDb, String lang, String law) {
+	public DefinitionImport(ImportCacheDb cacheDb, String lang, String law) {
 		this.cacheDb = cacheDb;
 		this.lang = lang;
 		this.law = law;
@@ -42,23 +42,18 @@ public class DefinitionImport {
 				"SEITE", "SEX", "SPARTE", "ZR_EINHEIT" //$NON-NLS-1$//$NON-NLS-2$//$NON-NLS-3$//$NON-NLS-4$
 		};
 
-		Stm stmCached = null;
-		try {
+		try (Statement stmCached = cacheDb.createStatement()) {
 			ipm.subTask(Messages.TarmedImporter_definitions);
 
-			stmCached = cacheDb.getStatement();
 			for (String s : fields) {
-				ResultSet res = stmCached.query(String.format("SELECT * FROM %sCT_" + s + " WHERE SPRACHE='%s'", //$NON-NLS-1$
-						TarmedReferenceDataImporter.ImportPrefix, lang));
-				importNewest(s, res);
-				res.close();
+				try (ResultSet res = stmCached.executeQuery(
+						String.format("SELECT * FROM %sCT_" + s + " WHERE SPRACHE='%s'", //$NON-NLS-1$
+								TarmedReferenceDataImporter.ImportPrefix, lang))) {
+					importNewest(s, res);
+				}
 			}
 		} catch (SQLException e) {
 			LoggerFactory.getLogger(getClass()).error("Error importing definition", e);
-		} finally {
-			if (stmCached != null) {
-				cacheDb.releaseStatement(stmCached);
-			}
 		}
 		return Status.OK_STATUS;
 	}

@@ -3,6 +3,7 @@ package ch.elexis.base.ch.arzttarife.tardoc.model.importer;
 import java.io.IOException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,18 +17,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import ch.elexis.arzttarife_schweiz.Messages;
+import ch.elexis.base.ch.arzttarife.model.importer.ImportCacheDb;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.EntityUtil;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.ImporterUtil;
 import ch.elexis.core.jpa.entities.TardocLeistung;
-import ch.rgw.tools.JdbcLink;
-import ch.rgw.tools.JdbcLink.Stm;
 import ch.rgw.tools.TimeTool;
 
 public class ChapterImporter {
 
 	private static final Logger logger = LoggerFactory.getLogger(ChapterImporter.class);
 
-	private JdbcLink cacheDb;
+	private ImportCacheDb cacheDb;
 	private String lang;
 	private String law;
 
@@ -38,7 +38,7 @@ public class ChapterImporter {
 	private TimeTool validFrom;
 	private TimeTool validTo;
 
-	public ChapterImporter(JdbcLink cacheDb, String lang, String law) {
+	public ChapterImporter(ImportCacheDb cacheDb, String lang, String law) {
 		this.cacheDb = cacheDb;
 		this.lang = lang;
 		this.law = law;
@@ -52,60 +52,53 @@ public class ChapterImporter {
 	}
 
 	public IStatus doImport(IProgressMonitor ipm) throws SQLException, IOException {
-		Stm source = null;
-		try {
+		try (Statement source = cacheDb.createStatement();
+				ResultSet res = source.executeQuery(String.format("SELECT * FROM %sKAPITEL_TEXT WHERE SPRACHE='%s'", //$NON-NLS-1$
+						TardocReferenceDataImporter.ImportPrefix, lang))) {
 			ipm.subTask(Messages.TarmedImporter_chapter);
 
 			List<Object> imported = new ArrayList<>();
-			source = cacheDb.getStatement();
-			try (ResultSet res = source.query(String.format("SELECT * FROM %sKAPITEL_TEXT WHERE SPRACHE='%s'", //$NON-NLS-1$
-					TardocReferenceDataImporter.ImportPrefix, lang))) {
-				int count = 0;
-				while (res != null && res.next()) {
-					String code = res.getString("KNR"); //$NON-NLS-1$
-					if (code.trim().equals("I")) { //$NON-NLS-1$
-						continue;
-					}
-					validFrom.set(res.getString("GUELTIG_VON"));
-					validTo.set(res.getString("GUELTIG_BIS"));
-
-					int subcap = code.lastIndexOf('.');
-					String parentId = "NIL"; //$NON-NLS-1$
-					if (subcap != -1) {
-						String parentCode = code.substring(0, subcap);
-						parentId = getParentId(parentCode);
-					}
-					String id = getId(res);
-					TardocLeistung tl = new TardocLeistung();
-					tl.setId(id);
-					tl.setCode_(code);
-					tl.setParent(parentId);
-					tl.setDigniQuali(StringUtils.EMPTY);
-					tl.setDigniQuanti(StringUtils.EMPTY);
-					tl.setSparte(StringUtils.EMPTY);
-					tl.setChapter(true);
-
-					String text = ImporterUtil.getAsString(res, "BEZ_255"); //$NON-NLS-1$
-					tl.setTx255(text);
-					tl.setGueltigVon(validFrom.toLocalDate());
-					tl.setGueltigBis(validTo.toLocalDate());
-					tl.setLaw(law);
-
-					ipm.subTask(Messages.TarmedImporter_chapter + " (" + count++ + "/" + chapterCount + ")");
-
-					imported.add(tl);
-					addToImportedChapters(tl);
-					ipm.worked(1);
-					if (ipm.isCanceled()) {
-						return Status.CANCEL_STATUS;
-					}
+			int count = 0;
+			while (res != null && res.next()) {
+				String code = res.getString("KNR"); //$NON-NLS-1$
+				if (code.trim().equals("I")) { //$NON-NLS-1$
+					continue;
 				}
-				EntityUtil.save(imported);
+				validFrom.set(res.getString("GUELTIG_VON"));
+				validTo.set(res.getString("GUELTIG_BIS"));
+
+				int subcap = code.lastIndexOf('.');
+				String parentId = "NIL"; //$NON-NLS-1$
+				if (subcap != -1) {
+					String parentCode = code.substring(0, subcap);
+					parentId = getParentId(parentCode);
+				}
+				String id = getId(res);
+				TardocLeistung tl = new TardocLeistung();
+				tl.setId(id);
+				tl.setCode_(code);
+				tl.setParent(parentId);
+				tl.setDigniQuali(StringUtils.EMPTY);
+				tl.setDigniQuanti(StringUtils.EMPTY);
+				tl.setSparte(StringUtils.EMPTY);
+				tl.setChapter(true);
+
+				String text = ImporterUtil.getAsString(res, "BEZ_255"); //$NON-NLS-1$
+				tl.setTx255(text);
+				tl.setGueltigVon(validFrom.toLocalDate());
+				tl.setGueltigBis(validTo.toLocalDate());
+				tl.setLaw(law);
+
+				ipm.subTask(Messages.TarmedImporter_chapter + " (" + count++ + "/" + chapterCount + ")");
+
+				imported.add(tl);
+				addToImportedChapters(tl);
+				ipm.worked(1);
+				if (ipm.isCanceled()) {
+					return Status.CANCEL_STATUS;
+				}
 			}
-		} finally {
-			if (source != null) {
-				cacheDb.releaseStatement(source);
-			}
+			EntityUtil.save(imported);
 		}
 		return Status.OK_STATUS;
 	}
@@ -123,24 +116,17 @@ public class ChapterImporter {
 	}
 
 	private String getParentId(String parentCode) throws SQLException {
-		Stm source = null;
 		List<TimeTool> parentValidFroms = new ArrayList<>();
-		try {
-			source = cacheDb.getStatement();
-			try (ResultSet res = source
-					.query(String.format("SELECT * FROM %sKAPITEL_TEXT WHERE SPRACHE='%s' AND KNR='%s'", //$NON-NLS-1$
-							TardocReferenceDataImporter.ImportPrefix, lang, parentCode))) {
-				while (res != null && res.next()) {
-					String code = res.getString("KNR"); //$NON-NLS-1$
-					if (code.trim().equals("I")) { //$NON-NLS-1$
-						continue;
-					}
-					parentValidFroms.add(new TimeTool(res.getString("GUELTIG_VON")));
+		try (Statement source = cacheDb.createStatement();
+				ResultSet res = source.executeQuery(String.format(
+						"SELECT * FROM %sKAPITEL_TEXT WHERE SPRACHE='%s' AND KNR='%s'", //$NON-NLS-1$
+						TardocReferenceDataImporter.ImportPrefix, lang, parentCode))) {
+			while (res != null && res.next()) {
+				String code = res.getString("KNR"); //$NON-NLS-1$
+				if (code.trim().equals("I")) { //$NON-NLS-1$
+					continue;
 				}
-			}
-		} finally {
-			if (source != null) {
-				cacheDb.releaseStatement(source);
+				parentValidFroms.add(new TimeTool(res.getString("GUELTIG_VON")));
 			}
 		}
 		if (parentValidFroms.isEmpty()) {

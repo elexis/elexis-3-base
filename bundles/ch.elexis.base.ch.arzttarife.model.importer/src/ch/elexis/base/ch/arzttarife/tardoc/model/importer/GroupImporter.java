@@ -3,6 +3,7 @@ package ch.elexis.base.ch.arzttarife.tardoc.model.importer;
 import java.io.IOException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,21 +18,21 @@ import org.eclipse.core.runtime.Status;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import ch.elexis.base.ch.arzttarife.model.importer.ImportCacheDb;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.EntityUtil;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.ImporterUtil;
 import ch.elexis.core.jpa.entities.TardocExtension;
 import ch.elexis.core.jpa.entities.TardocGroup;
 import ch.elexis.core.jpa.entities.TardocKumulation;
 import ch.elexis.core.jpa.model.util.JpaModelUtil;
-import ch.rgw.tools.JdbcLink;
-import ch.rgw.tools.JdbcLink.Stm;
+import ch.rgw.tools.JdbcLinkUtil;
 import ch.rgw.tools.TimeTool;
 
 public class GroupImporter {
 
 	private static final Logger logger = LoggerFactory.getLogger(ServiceImporter.class);
 
-	private JdbcLink cacheDb;
+	private ImportCacheDb cacheDb;
 	private String lang;
 	private String law;
 	private TimeTool validFrom;
@@ -39,7 +40,7 @@ public class GroupImporter {
 
 	private HashMap<String, TransientTardocGroup> loadedGroups;
 
-	public GroupImporter(JdbcLink cacheDb, String lang, String law) {
+	public GroupImporter(ImportCacheDb cacheDb, String lang, String law) {
 		this.cacheDb = cacheDb;
 		this.lang = lang;
 		this.law = law;
@@ -50,13 +51,11 @@ public class GroupImporter {
 	}
 
 	public IStatus doImport(IProgressMonitor ipm) throws SQLException, IOException {
-		Stm servicesStm = null;
-		try {
+		try (Statement servicesStm = cacheDb.createStatement();
+				ResultSet res = servicesStm.executeQuery(String.format("SELECT * FROM %sLEISTUNG_GRUPPEN", //$NON-NLS-1$
+						TardocReferenceDataImporter.ImportPrefix))) {
 			ipm.subTask("Importiere Gruppen");
 
-			servicesStm = cacheDb.getStatement();
-			ResultSet res = servicesStm.query(String.format("SELECT * FROM %sLEISTUNG_GRUPPEN", //$NON-NLS-1$
-					TardocReferenceDataImporter.ImportPrefix));
 			while (res.next()) {
 				String groupName = res.getString("GRUPPE");
 				String serviceCode = res.getString("LNR");
@@ -76,10 +75,6 @@ public class GroupImporter {
 				TransientTardocGroup transientGroup = loadedGroups.get(key);
 				TardocGroup group = transientGroup.persist();
 				logger.debug("Imported " + group.getGroupName());
-			}
-		} finally {
-			if (servicesStm != null) {
-				cacheDb.releaseStatement(servicesStm);
 			}
 		}
 		return Status.OK_STATUS;
@@ -162,11 +157,10 @@ public class GroupImporter {
 
 		private String getLimits(String groupName) throws SQLException, IOException {
 			StringBuilder sb = new StringBuilder();
-			Stm subStm = importer.cacheDb.getStatement();
-			try {
-				ResultSet rsub = subStm
-						.query(String.format("SELECT * FROM %sLEISTUNG_MENGEN_ZEIT WHERE LNR='%s' AND ART='G'",
-								TardocReferenceDataImporter.ImportPrefix, groupName)); // $NON-NLS-1$
+			try (Statement subStm = importer.cacheDb.createStatement();
+					ResultSet rsub = subStm.executeQuery(String.format(
+							"SELECT * FROM %sLEISTUNG_MENGEN_ZEIT WHERE LNR='%s' AND ART='G'",
+							TardocReferenceDataImporter.ImportPrefix, groupName))) { //$NON-NLS-1$
 				List<Map<String, String>> validResults = ImporterUtil.getValidValueMaps(rsub, new TimeTool(validFrom));
 				if (!validResults.isEmpty()) {
 					for (Map<String, String> map : validResults) {
@@ -177,11 +171,6 @@ public class GroupImporter {
 						sb.append(map.get("ZR_EINHEIT")).append(","); //$NON-NLS-1$ //$NON-NLS-2$
 						sb.append(map.get("REGEL_EL_ABR")).append("#"); //$NON-NLS-1$ //$NON-NLS-2$
 					}
-				}
-				rsub.close();
-			} finally {
-				if (subStm != null) {
-					importer.cacheDb.releaseStatement(subStm);
 				}
 			}
 			return sb.toString();
@@ -196,38 +185,32 @@ public class GroupImporter {
 		 * @throws SQLException
 		 */
 		private void importKumulations(String groupName) throws SQLException {
-			Stm subStm = importer.cacheDb.getStatement();
-			try {
-				try (ResultSet res = subStm.query(
-						String.format("SELECT * FROM %sLEISTUNG_KUMULATION WHERE LNR_MASTER=%s AND ART_MASTER='G'",
-								TardocReferenceDataImporter.ImportPrefix, JdbcLink.wrap(groupName)))) {
-					TimeTool fromTime = new TimeTool();
-					TimeTool toTime = new TimeTool();
+			try (Statement subStm = importer.cacheDb.createStatement();
+					ResultSet res = subStm.executeQuery(String.format(
+							"SELECT * FROM %sLEISTUNG_KUMULATION WHERE LNR_MASTER=%s AND ART_MASTER='G'",
+							TardocReferenceDataImporter.ImportPrefix, JdbcLinkUtil.wrap(groupName)))) {
+				TimeTool fromTime = new TimeTool();
+				TimeTool toTime = new TimeTool();
 
-					List<Object> kumulations = new ArrayList<>();
-					while (res != null && res.next()) {
-						fromTime.set(res.getString("GUELTIG_VON"));
-						toTime.set(res.getString("GUELTIG_BIS"));
+				List<Object> kumulations = new ArrayList<>();
+				while (res != null && res.next()) {
+					fromTime.set(res.getString("GUELTIG_VON"));
+					toTime.set(res.getString("GUELTIG_BIS"));
 
-						TardocKumulation kumulation = new TardocKumulation();
-						kumulation.setMasterCode(groupName);
-						kumulation.setMasterArt(res.getString("ART_MASTER"));
-						kumulation.setSlaveCode(res.getString("LNR_SLAVE"));
-						kumulation.setSlaveArt(res.getString("ART_SLAVE"));
-						kumulation.setTyp(res.getString("TYP"));
-						kumulation.setView(res.getString("ANZEIGE"));
-						kumulation.setValidSide(res.getString("GUELTIG_SEITE"));
-						kumulation.setValidFrom(fromTime.toLocalDate());
-						kumulation.setValidTo(toTime.toLocalDate());
-						kumulation.setLaw(law);
-						kumulations.add(kumulation);
-					}
-					EntityUtil.save(kumulations);
+					TardocKumulation kumulation = new TardocKumulation();
+					kumulation.setMasterCode(groupName);
+					kumulation.setMasterArt(res.getString("ART_MASTER"));
+					kumulation.setSlaveCode(res.getString("LNR_SLAVE"));
+					kumulation.setSlaveArt(res.getString("ART_SLAVE"));
+					kumulation.setTyp(res.getString("TYP"));
+					kumulation.setView(res.getString("ANZEIGE"));
+					kumulation.setValidSide(res.getString("GUELTIG_SEITE"));
+					kumulation.setValidFrom(fromTime.toLocalDate());
+					kumulation.setValidTo(toTime.toLocalDate());
+					kumulation.setLaw(law);
+					kumulations.add(kumulation);
 				}
-			} finally {
-				if (subStm != null) {
-					importer.cacheDb.releaseStatement(subStm);
-				}
+				EntityUtil.save(kumulations);
 			}
 		}
 	}

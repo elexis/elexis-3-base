@@ -19,7 +19,9 @@ import ch.elexis.core.model.IBlob;
 import ch.elexis.core.services.IModelService;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
 import ch.elexis.core.services.holder.CoreModelServiceHolder;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID
 		+ "=tardoccustomkumulations", service = IReferenceDataImporter.class)
 public class TardocCustomKumulationsReferenceDataImporter extends AbstractReferenceDataImporter {

@@ -29,7 +29,9 @@ import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jpa.entities.Ps25Leistung;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
 import ch.rgw.tools.TimeTool;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=" + Ps25ReferenceDataImporter.REFERENCEDATA_ID)
 public class Ps25ReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 

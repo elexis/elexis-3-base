@@ -30,7 +30,9 @@ import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jdt.Nullable;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
 import ch.rgw.tools.TimeTool;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=tarmed_34")
 public class TarmedReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 

@@ -14,7 +14,9 @@ import org.osgi.service.component.annotations.Component;
 import org.slf4j.LoggerFactory;
 
 import ch.elexis.core.interfaces.IReferenceDataImporter;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=physio_kvg")
 public class KVGPhysioReferenceDataImporter extends PhysioReferenceDataImporter implements IReferenceDataImporter {
 

@@ -25,7 +25,9 @@ import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jdt.Nullable;
 import ch.elexis.core.jpa.entities.PandemieLeistung;
 import ch.rgw.tools.TimeTool;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=pandemie")
 public class PandemieReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 
@@ -165,12 +167,12 @@ public class PandemieReferenceDataImporter extends AbstractReferenceDataImporter
 	}
 
 	private LocalDate getValidFrom(List<String> line) {
-		return getLocalDate((String) line.get(14).trim());
+		return getLocalDate(line.get(14).trim());
 	}
 
 	private LocalDate getValidTo(List<String> line) {
 		if (StringUtils.isNotBlank(line.get(15).trim())) {
-			return getLocalDate((String) line.get(15).trim());
+			return getLocalDate(line.get(15).trim());
 		} else {
 			return LocalDate.MAX;
 		}
@@ -197,7 +199,7 @@ public class PandemieReferenceDataImporter extends AbstractReferenceDataImporter
 			String chapter = versionEntry.getChapter();
 			if (chapter != null) {
 				try {
-					return Integer.parseInt(((String) chapter).trim());
+					return Integer.parseInt(chapter.trim());
 				} catch (NumberFormatException e) {
 					// ignore return 0
 				}

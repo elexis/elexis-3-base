@@ -34,7 +34,9 @@ import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jdt.Nullable;
 import ch.elexis.core.jpa.entities.ComplementaryLeistung;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=complementary")
 public class ComplementaryReferenceDataImporter extends AbstractReferenceDataImporter
 		implements IReferenceDataImporter {

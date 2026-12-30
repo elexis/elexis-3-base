@@ -24,7 +24,9 @@ import ch.elexis.core.interfaces.AbstractReferenceDataImporter;
 import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jpa.entities.TarmedPauschalen;
 import ch.rgw.tools.TimeTool;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=tarmedallowance")
 public class TarmedAllowanceReferenceDataImporter extends AbstractReferenceDataImporter
 		implements IReferenceDataImporter {

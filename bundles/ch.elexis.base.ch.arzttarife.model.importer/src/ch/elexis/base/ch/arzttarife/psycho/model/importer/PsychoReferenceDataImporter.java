@@ -23,7 +23,9 @@ import ch.elexis.core.importer.div.importers.ExcelWrapper;
 import ch.elexis.core.interfaces.AbstractReferenceDataImporter;
 import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jpa.entities.PsychoLeistung;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=psycho")
 public class PsychoReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 

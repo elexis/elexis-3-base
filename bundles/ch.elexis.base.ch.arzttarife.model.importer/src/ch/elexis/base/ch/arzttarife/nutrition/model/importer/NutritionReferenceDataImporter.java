@@ -31,7 +31,9 @@ import ch.elexis.core.jpa.entities.NutritionLeistung;
 import ch.elexis.core.services.IQuery;
 import ch.elexis.core.services.IQuery.COMPARATOR;
 import ch.rgw.tools.TimeTool;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=nutrition")
 public class NutritionReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 

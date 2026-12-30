@@ -21,7 +21,7 @@ import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 import com.opencsv.exceptions.CsvValidationException;
-
+import jakarta.enterprise.context.Dependent;
 import ch.elexis.base.ch.arzttarife.model.service.ArzttarifeModelServiceHolder;
 import ch.elexis.base.ch.arzttarife.physio.IPhysioLeistung;
 import ch.elexis.base.ch.arzttarife.tarmed.model.importer.EntityUtil;
@@ -32,6 +32,7 @@ import ch.elexis.core.services.IQuery;
 import ch.elexis.core.services.IQuery.COMPARATOR;
 import ch.rgw.tools.TimeTool;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=physio")
 public class PhysioReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 

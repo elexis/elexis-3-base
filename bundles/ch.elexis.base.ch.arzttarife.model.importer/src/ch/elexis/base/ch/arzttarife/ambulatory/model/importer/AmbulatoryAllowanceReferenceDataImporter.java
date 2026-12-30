@@ -34,7 +34,9 @@ import ch.elexis.core.interfaces.AbstractReferenceDataImporter;
 import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jpa.entities.AmbulantePauschalen;
 import ch.elexis.core.services.holder.ConfigServiceHolder;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=ambulatoryallowance")
 public class AmbulatoryAllowanceReferenceDataImporter extends AbstractReferenceDataImporter
 		implements IReferenceDataImporter {

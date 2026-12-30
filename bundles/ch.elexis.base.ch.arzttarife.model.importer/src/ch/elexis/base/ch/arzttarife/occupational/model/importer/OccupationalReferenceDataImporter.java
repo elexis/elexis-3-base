@@ -23,7 +23,9 @@ import ch.elexis.core.interfaces.IReferenceDataImporter;
 import ch.elexis.core.jpa.entities.OccupationalLeistung;
 import ch.elexis.core.time.TimeUtil;
 import ch.rgw.tools.TimeTool;
+import jakarta.enterprise.context.Dependent;
 
+@Dependent
 @Component(property = IReferenceDataImporter.REFERENCEDATAID + "=occupational")
 public class OccupationalReferenceDataImporter extends AbstractReferenceDataImporter implements IReferenceDataImporter {
 

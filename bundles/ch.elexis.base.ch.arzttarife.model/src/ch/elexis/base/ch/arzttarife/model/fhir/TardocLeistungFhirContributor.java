@@ -17,6 +17,7 @@ import ch.elexis.base.ch.arzttarife.tardoc.model.TardocConstants;
 import ch.elexis.core.findings.util.fhir.ICodeElementFhirContributor;
 import ch.elexis.core.model.ICodeElement;
 import ch.rgw.tools.Money;
+import jakarta.enterprise.context.Dependent;
 
 /**
  * Contributes Tardoc specific fields to the {@link ChargeItemDefinition} of an
@@ -25,6 +26,7 @@ import ch.rgw.tools.Money;
  * code, validity date and law (e.g. {@code 00.01.0010-20240101-KVG}), therefore
  * {@link #loadById(String)} is the authoritative reverse lookup.
  */
+@Dependent
 @Component
 public class TardocLeistungFhirContributor implements ICodeElementFhirContributor {
 

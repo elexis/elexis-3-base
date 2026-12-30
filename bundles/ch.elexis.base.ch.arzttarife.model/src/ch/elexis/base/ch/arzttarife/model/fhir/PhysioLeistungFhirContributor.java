@@ -19,6 +19,7 @@ import ch.elexis.core.model.IBillingSystemFactor;
 import ch.elexis.core.model.ICodeElement;
 import ch.elexis.core.services.holder.BillingServiceHolder;
 import ch.rgw.tools.Money;
+import jakarta.enterprise.context.Dependent;
 
 /**
  * Contributes Physiotherapie specific fields to the {@link ChargeItemDefinition}
@@ -28,6 +29,7 @@ import ch.rgw.tools.Money;
  * model. If TP is not numeric or no factor is available, no price component is
  * added and the TP is carried as property extension only.
  */
+@Dependent
 @Component
 public class PhysioLeistungFhirContributor implements ICodeElementFhirContributor {
 
